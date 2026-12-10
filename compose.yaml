@@ -1,0 +1,28 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      KC_HOSTNAME: http://localhost:8080
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Run npm run setup first}
+      LAB_CONSOLE_CLIENT_SECRET: ${LAB_CONSOLE_CLIENT_SECRET:?Run npm run setup first}
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./realm.json:/opt/keycloak/data/import/oidc-lab-realm.json:ro
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:4200:4200"
+    environment:
+      HOST: 0.0.0.0
+      PORT: "4200"
+      OIDC_ISSUER: http://localhost:8080/realms/oidc-lab
+      OIDC_JWKS_URL: http://keycloak:8080/realms/oidc-lab/protocol/openid-connect/certs
+      SESSION_TTL_MS: ${SESSION_TTL_MS:-60000}
+    depends_on:
+      - keycloak
+volumes:
+  keycloak-data:
